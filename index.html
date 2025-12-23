@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة المربع الأحمر</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.3);
+            border: 3px solid #ff0000;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ff0000;
+        }
+        
+        .header h1 {
+            color: #ff0000;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 120px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .powers {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .power {
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .speed {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid #ff0000;
+        }
+        
+        .shield {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #00ff00;
+        }
+        
+        .game-area {
+            width: 100%;
+            height: 500px;
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .controls h3 {
+            color: #ff0000;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .control-keys {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .key {
+            background: rgba(255, 255, 255, 0.1);
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .key.active {
+            background: rgba(255, 0, 0, 0.5);
+            border-color: #ff0000;
+        }
+        
+        .instructions {
+            background: rgba(255, 0, 0, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid #ff0000;
+            display: none;
+        }
+        
+        .restart-btn {
+            background: #ff0000;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>لعبة المربع الأحمر</h1>
+            <p>تجنب المربعات السوداء!</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <div>النتيجة</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <div>المستوى</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+        </div>
+        
+        <div class="powers">
+            <div class="power speed">
+                <div>السرعة: <span id="speedTimer">0</span> ثانية</div>
+            </div>
+            <div class="power shield">
+                <div>الدرع: <span id="shieldTimer">0</span> ثانية</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <canvas id="gameCanvas"></canvas>
+            <div class="game-over" id="gameOver">
+                <h2>انتهت اللعبة!</h2>
+                <div>النتيجة النهائية: <span id="finalScore">0</span></div>
+                <button class="restart-btn" onclick="restartGame()">إعادة المحاولة</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h3>أزرار التحكم (ZQSD أو الأسهم)</h3>
+            <div class="control-keys">
+                <div class="key" id="keyUp">Z</div>
+                <div class="key" id="keyLeft">Q</div>
+                <div class="key" id="keyDown">S</div>
+                <div class="key" id="keyRight">D</div>
+            </div>
+            <div class="control-keys">
+                <div class="key" id="keyArrowUp">↑</div>
+                <div class="key" id="keyArrowLeft">←</div>
+                <div class="key" id="keyArrowDown">↓</div>
+                <div class="key" id="keyArrowRight">→</div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <p><strong>طريقة اللعب:</strong></p>
+            <p>1. تحكم بالمربع الأحمر باستخدام Z,Q,S,D أو الأسهم</p>
+            <p>2. تجنب المربعات السوداء التي تهاجم من الجانبين</p>
+            <p>3. اجمع المربعات الحمراء (سرعة) والخضراء (درع)</p>
+            <p>4. القدرات تستمر لمدة 5 ثوانٍ فقط</p>
+        </div>
+    </div>
+
+    <script>
+        // إعداد اللعبة
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const speedTimerElement = document.getElementById('speedTimer');
+        const shieldTimerElement = document.getElementById('shieldTimer');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // إعداد حجم اللعبة
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+
+        // اللاعب
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height / 2 - 25,
+            size: 50,
+            speed: 5,
+            color: '#ff0000',
+            hasShield: false,
+            hasSpeed: false
+        };
+
+        // المتغيرات
+        let score = 0;
+        let level = 1;
+        let gameRunning = true;
+        let blackSquares = [];
+        let powerUps = [];
+        let speedTime = 0;
+        let shieldTime = 0;
+
+        // إعدادات المربعات السوداء
+        function createBlackSquare() {
+            const side = Math.random() > 0.5 ? 'left' : 'right';
+            const size = 30 + Math.random() * 20;
+            
+            return {
+                x: side === 'left' ? -size : canvas.width,
+                y: Math.random() * (canvas.height - size),
+                size: size,
+                speed: 2 + level * 0.5,
+                color: '#000000',
+                side: side
+            };
+        }
+
+        // إعدادات القدرات
+        function createPowerUp(type) {
+            return {
+                x: Math.random() * (canvas.width - 30),
+                y: Math.random() * (canvas.height - 30),
+                size: 20,
+                type: type,
+                color: type === 'speed' ? '#ff0000' : '#00ff00'
+            };
+        }
+
+        // التحكم بالأزرار
+        const keys = {
+            z: false, q: false, s: false, d: false,
+            arrowup: false, arrowleft: false, arrowdown: false, arrowright: false
+        };
+
+        // أحداث لوحة المفاتيح
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            
+            // تحديث حالة الأزرار
+            if (keys.hasOwnProperty(key)) {
+                keys[key] = true;
+                
+                // إضاءة الأزرار
+                if (key === 'z' || key === 'arrowup') {
+                    document.getElementById('keyUp').classList.add('active');
+                    document.getElementById('keyArrowUp').classList.add('active');
+                }
+                if (key === 'q' || key === 'arrowleft') {
+                    document.getElementById('keyLeft').classList.add('active');
+                    document.getElementById('keyArrowLeft').classList.add('active');
+                }
+                if (key === 's' || key === 'arrowdown') {
+                    document.getElementById('keyDown').classList.add('active');
+                    document.getElementById('keyArrowDown').classList.add('active');
+                }
+                if (key === 'd' || key === 'arrowright') {
+                    document.getElementById('keyRight').classList.add('active');
+                    document.getElementById('keyArrowRight').classList.add('active');
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            
+            if (keys.hasOwnProperty(key)) {
+                keys[key] = false;
+                
+                // إزالة الإضاءة
+                if (key === 'z' || key === 'arrowup') {
+                    document.getElementById('keyUp').classList.remove('active');
+                    document.getElementById('keyArrowUp').classList.remove('active');
+                }
+                if (key === 'q' || key === 'arrowleft') {
+                    document.getElementById('keyLeft').classList.remove('active');
+                    document.getElementById('keyArrowLeft').classList.remove('active');
+                }
+                if (key === 's' || key === 'arrowdown') {
+                    document.getElementById('keyDown').classList.remove('active');
+                    document.getElementById('keyArrowDown').classList.remove('active');
+                }
+                if (key === 'd' || key === 'arrowright') {
+                    document.getElementById('keyRight').classList.remove('active');
+                    document.getElementById('keyArrowRight').classList.remove('active');
+                }
+            }
+        });
+
+        // حركة اللاعب
+        function updatePlayer() {
+            const speed = player.hasSpeed ? player.speed * 2 : player.speed;
+            
+            // أعلى (Z أو سهم لأعلى)
+            if ((keys.z || keys.arrowup) && player.y > 0) {
+                player.y -= speed;
+            }
+            
+            // يسار (Q أو سهم لليسار)
+            if ((keys.q || keys.arrowleft) && player.x > 0) {
+                player.x -= speed;
+            }
+            
+            // أسفل (S أو سهم لأسفل)
+            if ((keys.s || keys.arrowdown) && player.y < canvas.height - player.size) {
+                player.y += speed;
+            }
+            
+            // يمين (D أو سهم لليمين)
+            if ((keys.d || keys.arrowright) && player.x < canvas.width - player.size) {
+                player.x += speed;
+            }
+        }
+
+        // تحديث المربعات السوداء
+        function updateBlackSquares() {
+            // إنشاء مربعات جديدة
+            if (Math.random() < 0.02 + level * 0.005) {
+                blackSquares.push(createBlackSquare());
+            }
+
+            // تحديث المربعات الحالية
+            for (let i = blackSquares.length - 1; i >= 0; i--) {
+                const square = blackSquares[i];
+                
+                if (square.side === 'left') {
+                    square.x += square.speed;
+                } else {
+                    square.x -= square.speed;
+                }
+
+                // إزالة المربعات التي خرجت من الشاشة
+                if (square.x < -100 || square.x > canvas.width + 100) {
+                    blackSquares.splice(i, 1);
+                    score += 10;
+                    scoreElement.textContent = score;
+                }
+
+                // الكشف عن التصادم
+                if (checkCollision(player, square)) {
+                    if (player.hasShield) {
+                        player.hasShield = false;
+                        shieldTime = 0;
+                        blackSquares.splice(i, 1);
+                        score += 20;
+                        scoreElement.textContent = score;
+                    } else {
+                        gameOver();
+                    }
+                }
+            }
+        }
+
+        // تحديث القدرات
+        function updatePowerUps() {
+            // إنشاء قدرات جديدة
+            if (Math.random() < 0.005) {
+                const type = Math.random() > 0.5 ? 'speed' : 'shield';
+                powerUps.push(createPowerUp(type));
+            }
+
+            // تحديث القدرات الحالية
+            for (let i = powerUps.length - 1; i >= 0; i--) {
+                const power = powerUps[i];
+                
+                // الكشف عن التصادم مع اللاعب
+                if (checkCollision(player, power)) {
+                    if (power.type === 'speed') {
+                        player.hasSpeed = true;
+                        speedTime = 5;
+                    } else {
+                        player.hasShield = true;
+                        shieldTime = 5;
+                    }
+                    powerUps.splice(i, 1);
+                    score += 50;
+                    scoreElement.textContent = score;
+                }
+            }
+
+            // تحديث مؤقتات القدرات
+            if (speedTime > 0) {
+                speedTime -= 0.016;
+                speedTimerElement.textContent = Math.ceil(speedTime);
+                if (speedTime <= 0) {
+                    player.hasSpeed = false;
+                }
+            } else {
+                speedTimerElement.textContent = "0";
+            }
+
+            if (shieldTime > 0) {
+                shieldTime -= 0.016;
+                shieldTimerElement.textContent = Math.ceil(shieldTime);
+                if (shieldTime <= 0) {
+                    player.hasShield = false;
+                }
+            } else {
+                shieldTimerElement.textContent = "0";
+            }
+        }
+
+        // الكشف عن التصادم
+        function checkCollision(obj1, obj2) {
+            return obj1.x < obj2.x + obj2.size &&
+                   obj1.x + obj1.size > obj2.x &&
+                   obj1.y < obj2.y + obj2.size &&
+                   obj1.y + obj1.size > obj2.y;
+        }
+
+        // الرسم
+        function draw() {
+            // مسح الشاشة
+            ctx.fillStyle = 'rgba(20, 20, 40, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // رسم اللاعب
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // رسم الدرع إذا كان نشطاً
+            if (player.hasShield) {
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(player.x - 5, player.y - 5, player.size + 10, player.size + 10);
+            }
+
+            // رسم المربعات السوداء
+            blackSquares.forEach(square => {
+                ctx.fillStyle = square.color;
+                ctx.fillRect(square.x, square.y, square.size, square.size);
+                
+                // تأثير للمربعات المهاجمة
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(square.x, square.y, square.size, square.size);
+            });
+
+            // رسم القدرات
+            powerUps.forEach(power => {
+                ctx.fillStyle = power.color;
+                ctx.beginPath();
+                ctx.arc(
+                    power.x + power.size / 2,
+                    power.y + power.size / 2,
+                    power.size / 2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                
+                // تأثير للقدرات
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // تحديث المستوى
+            level = Math.floor(score / 200) + 1;
+            levelElement.textContent = level;
+        }
+
+        // دورة اللعبة
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            updatePlayer();
+            updateBlackSquares();
+            updatePowerUps();
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // نهاية اللعبة
+        function gameOver() {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            gameOverScreen.style.display = 'block';
+        }
+
+        // إعادة تشغيل اللعبة
+        function restartGame() {
+            score = 0;
+            level = 1;
+            gameRunning = true;
+            
+            player.x = canvas.width / 2 - 25;
+            player.y = canvas.height / 2 - 25;
+            player.hasShield = false;
+            player.hasSpeed = false;
+            
+            blackSquares = [];
+            powerUps = [];
+            speedTime = 0;
+            shieldTime = 0;
+            
+            scoreElement.textContent = '0';
+            levelElement.textContent = '1';
+            speedTimerElement.textContent = '0';
+            shieldTimerElement.textContent = '0';
+            
+            gameOverScreen.style.display = 'none';
+            
+            gameLoop();
+        }
+
+        // بدء اللعبة
+        window.addEventListener('load', () => {
+            // تحديث حجم اللوحة عند تغيير حجم النافذة
+            window.addEventListener('resize', () => {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+                player.x = canvas.width / 2 - 25;
+                player.y = canvas.height / 2 - 25;
+            });
+
+            gameLoop();
+        });
+    </script>
+</body>
+</html>
